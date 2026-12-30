@@ -8,12 +8,14 @@ at every all-models window (weekly, and 5-hour when shown). Per-model windows do
 - All under 80%: readers and managers are `general-purpose` subagents with `model: "sonnet"`.
   Auditors are fresh read-only agents with `model: "opus"`. Don't use Codex.
 - Any at 80% or more, or usage can't be read: start no Claude subagents. Run each reader, manager
-  and auditor through the Codex CLI in Bash, in the background, if the owner has it:
+  and auditor through the Codex CLI in Bash, in the background, if the owner has it. That sends
+  session transcripts to another company, so ask the owner the first time in a run. Codex may need
+  the shell sandbox off.
   `codex exec -m <a strong model> -c model_reasoning_effort=high -s read-only --skip-git-repo-check -C <folder> "<brief>" < /dev/null`.
   It can't call the session tools, so put the transcript path in the brief (`mx brief` does) and
   check PR state yourself. `mx words --all`, `mx brief` and `mx board` write nothing, so they work
   from its read-only sandbox.
-- Codex fails or is out of quota: stop, `mx finish --cut`, and say which items were not reached
+- No Codex, the owner says no, or it fails or is out of quota: stop, `mx finish --cut`, and say which items were not reached
   and when the Claude window resets.
 
 A model the owner names for the run replaces all of this.

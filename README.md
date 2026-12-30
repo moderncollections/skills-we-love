@@ -4,11 +4,6 @@ Agent skills we use ourselves at [Modern Collections](https://moderncollections.
 anyone can run them. They work in Claude Code and the Claude desktop app; where a skill also runs
 in Codex, its folder says how.
 
-> **Don't run `maximize` or `front-run` yet (30 December 2026).** A review found that `maximize` can
-> tell a session to merge when you didn't say so, and that `front-run` can lose work and go past its
-> own spending limit. We are fixing both, and this note goes when the fixes have been reviewed.
-> `thermo-nuclear-code-quality-review` is not affected.
-
 | Skill | What it does |
 |---|---|
 | [maximize](skills/maximize/SKILL.md) | Goes through all your open agent sessions, compares each with what you asked for, sends it the gaps, checks the replies, and brings back only what you must decide |
@@ -25,19 +20,33 @@ mkdir -p ~/.claude/skills
 cp -R skills-we-love/skills/front-run ~/.claude/skills/
 ```
 
-Then type `/front-run` in Claude Code. Read a skill before you run it: these start other agents and
-run scripts on your machine.
+For Codex, copy it into `~/.codex/skills/` instead.
 
-`maximize` and `front-run` need [Bun](https://bun.sh). `maximize` reads and messages your other
-sessions through the Claude desktop app's session tools, so it needs the app, or Codex.
+Then type `/front-run` in Claude Code, or `$front-run` in Codex. Read a skill before you run it: these
+start other agents and run scripts on your machine.
+
+`maximize` and `front-run` need [Bun](https://bun.sh), and `front-run` needs git 2.40 or newer.
+`maximize` reads and messages your other sessions through the Claude desktop app's session tools, so
+it needs the app, or Codex.
+
+Both have been tested on a Mac only, `front-run` on practice repos without a full run by real agents,
+and neither in a real Codex session. Start small: `/maximize preview`, or `/front-run` on a repo whose
+work is pushed.
 
 ## What they will and won't do
 
-- `front-run` uses a lot of tokens on purpose. It paces itself against your plan's limit and stops
-  before paid overage. It works on its own branches and never pushes, merges or edits your checkout.
+- `front-run` uses a lot of tokens on purpose. It estimates what each agent costs and stops handing
+  out work before your plan's limit, but agents already running can go a little past the estimate. It
+  works on its own branches, and nothing in it pushes, merges or edits your checkout.
+- `front-run` gives its agents a way to run your repo's commands with no network and no writes outside
+  their own copy (macOS, or Linux with `bwrap`). Using it is an instruction to them, not a lock, and a
+  boxed command can still read any file you can.
 - `maximize` sends messages to your sessions as soon as you run it. Start with `/maximize preview`
-  to see them first. If you typed `/maximize` yourself, sessions may merge their own finished pull
-  requests; say "don't merge" and they won't.
+  to see them first. Sessions stop at a draft pull request. Only `/maximize merge`, typed by you, lets
+  them merge their own finished ones, and telling it, or a session, to hold off takes that back. It
+  recognises a long list of ways to say so in English, not every one.
+- `maximize` can use OpenAI's Codex for its checks when your Claude usage is nearly gone. That sends
+  session transcripts to OpenAI, so it asks you first.
 - Both keep their records on your machine: `~/.maximize/` and `.git/front-run/`.
 
 ## Add a skill

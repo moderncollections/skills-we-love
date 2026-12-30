@@ -5,8 +5,6 @@ description: "Carries every open Claude or Codex session through to finished wor
 
 # maximize: carry every open session's work to done
 
-**Not ready: do not run this skill (30 December 2026).** A review found it can pass on permission to merge, and words, that the owner never gave. If someone asks for it, tell them this and stop.
-
 You coordinate. "The owner" is the person who ran this. A run is over when every open outcome
 is finished and checked, waiting on a named event, or waiting on a question the owner has been
 asked once. One sweep of messages is not a run.
@@ -22,19 +20,41 @@ Read the file for your app before the first call: [Claude](references/claude.md)
 
 ## Which run this is
 
-`mx start` reads this session's log to see who started the run.
-
-- The owner typed /maximize here: sessions may merge their own finished PRs under each
-  repo's own merge rules.
-- A loop, a schedule, another session, or no log to read: sessions stop at a draft PR.
+- `/maximize`: sessions stop at a draft PR.
+- `/maximize merge`, with nothing after it: sessions may merge their own finished PRs under each
+  repo's own rules.
 - "preview", "dry run", "don't send": `mx start --preview`. Show the board and the gaps; send
   nothing.
-- "don't merge", in any words: `mx start --no-merge`, at the start or later. It can only tighten.
+- "don't merge", in any words: `mx start --no-merge`, at the start or later.
 
-It checks again at every send and writes the limit into the message, so don't restate or widen
-it. Narrower instructions from the owner ("only the website") hold for the whole run. After a
-compaction, run `mx start` again: it resumes and prints the board, the questions still waiting,
-everything the owner has settled and what they have typed here.
+The script enforces this. It reads this chat's log for the command the owner typed, lets each one
+open one run, and gives nothing to a loop, a schedule, another session or a missing log. Anything
+typed after `merge`, or a later message about merging, landing, drafts, holding, waiting
+or reviewing, take merging away for the run. Anything the owner typed in a
+session's own chat about merging, drafts, holding or seeing it first keeps that session at a draft: a
+"merge it" there is theirs to give, and the session already has it. When permission goes after a
+message already gave it, the board says HOLD: run `mx send <item> --hold` and send that before
+anything else. It writes the limit into every message, so don't restate or widen it, and refuses to
+send while the owner has typed something here that `mx start` hasn't printed. Long chats print a
+page at a time: run `start` or `words` again until neither says there is more.
+
+No list of words catches every way to say "hold". So once the owner has typed anything here after
+`/maximize merge`, nothing more is told to merge until you have read it and said which it is:
+`mx start --no-merge` if any of it limits merging or might, `mx start --merge-stands "<why>"` if
+none does. The same goes for each item's own chats: `mx item <id> --keep-draft "<why>"` or
+`mx item <id> --merge-stands "<why>"`, and again when more is typed there. An item you asked the
+owner about, and a message that passes on an answer, stay at a draft whatever the answer was. When a
+session is kept at a draft, `send` prints why: tell the owner.
+
+If the owner types `/maximize merge` while a run is open, close it (`mx finish --cut "started
+again"`), `mx start` a new one, and send no hold for the repeat itself: it takes nothing back. A HOLD
+the board shows still goes first.
+
+Asked of you, not enforced: keep narrower instructions ("only the website") for the whole run. After
+a compaction, run `mx start` again: it resumes and prints the board, the questions still waiting,
+everything the owner has settled and what they have typed here. A team can override the state
+folder, merge rule, stripped tags and "live customer" text in a `local.json` beside the script:
+`{"state": "~/dir", "mergeRule": "…", "stripTags": ["name", "prefix-*"], "live": "…"}`.
 
 ## Sessions become outcomes
 
@@ -61,7 +81,8 @@ hold, and optional extras nobody asked for.
 
 A COLLISION line means two sessions are changing the same thing. Decide which goes first,
 usually the one nearer done, set `--after` on the other (`--remove after:<id>` undoes it), and tell
-the later session where the first one's work is with `mx send <item> --note`. A note states a
+the later session where the first one's work is with
+`mx send <item> --headline "<sentence>" --note "<fact>"`. A note states a
 fact and asks for no work, so it may go to a session that is mid-turn and needs no reply.
 
 ## A manager for each unfinished outcome
@@ -72,7 +93,7 @@ checking itself ran out of context three times in 86 minutes. Take a manager's f
 lines; open a file yourself only when a decision turns on it.
 
 Work that leaves the company or carries a decision (a contract, a customer document, public
-copy, a legal record) also gets one fresh auditor on the strongest model before it
+copy, investor material, a legal record) also gets one fresh auditor on the strongest model before it
 closes.
 
 ## Pushing
@@ -80,11 +101,13 @@ closes.
 A gap (`mx gap`) is where the work falls short of what the owner asked for. It names the claim,
 file or figure and the check that closes it: "The revenue figure in section 2 has no source;
 check it against the 10-K", never "be more thorough". It cites the owner's words, and the script
-looks them up and sends the whole message they came from. Read that message before you send: a
-quote can match while the message says "don't". A better idea they did not ask for is
+looks them up and sends the whole message they came from (over 12,000 characters, its start, the
+quoted part and its end). Read it before you send: a quote can match while the message says
+"don't". Where the script has no log for a session, `send` and closing need `--by-hand`: read
+its latest messages first and say how. A better idea they did not ask for is
 `mx idea`. An early version had a session draft new contract terms on its own idea, and the
 owner had to stop it. The headline and a note are held to the same rule, and only you can
-hold them to it. A gap that no longer stands is `mx gap <item> --drop`.
+hold them to it. A gap that no longer stands is `mx gap <item> --drop G1 --why`.
 
 `mx send` prints the message. Send it unchanged and record it with `mx sent`; to reword it, run
 `mx send` again. The headline is a
@@ -107,9 +130,9 @@ with `mx ask --kind work`.
   terms narrow enough to leave the work itself alone. When they change their mind, `--replaces`
   the old one. An answer goes to the session waiting on it
   with `mx send --tell`, or `mx item <id> --remove tell:<D1> --why` if it no longer needs it.
-- Ask (`mx ask`) only for what their recorded words and the repo's instructions don't
-  already answer, and always with your pick. `mx needs` prints each question once; put
-  it in your message as text, not in a question box, so the answer lands in the log. If a fact in
+- Ask (`mx ask`) only for what their recorded words, their preferences and the repo's
+  instructions don't already answer, and always with your pick. `mx needs` prints each question once; put
+  it in your message as text, so they can answer in their own words. If a fact in
   it changes, `--replaces` the old one and say what changed.
 - Never tell a session the owner approved something they did not say, and never ask one session
   to answer for the owner.
@@ -120,7 +143,7 @@ with `mx ask --kind work`.
 ## Finishing and reporting
 
 `mx finish` refuses while an item is open, a reply is missing, an answer was never passed on, or
-the owner has typed something you haven't read. Close early (`--cut`) only when the
+the owner has typed something you haven't read, here or in a session. Close early (`--cut`) only when the
 owner stops the run or usage runs out, and say which.
 
 Whenever you write to the owner: one line of counts (finished, moving, waiting) and what kind of

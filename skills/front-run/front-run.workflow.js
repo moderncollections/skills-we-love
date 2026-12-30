@@ -13,13 +13,15 @@ export const meta = {
 // args is the JSON line `front-run.ts next` printed. The brief lives in the ledger, so nothing
 // here has to carry it, and a job that dies is simply handed out again.
 const { cli, repo, wave, jobs } = typeof args === 'string' ? JSON.parse(args) : args
+// Shell quoting, the same as front-run.ts: a path may hold spaces or an apostrophe.
+const q = (s) => `'${s.replace(/'/g, `'\\''`)}'`
 const title = { review: 'Review', fix: 'Fix', check: 'Check', build: 'Build', hunt: 'Hunt' }
 const all = Object.entries(jobs).flatMap(([kind, ids]) => ids.split(' ').map((id) => ({ kind, id })))
 
 log(`wave ${wave}: ${all.length} jobs`)
 const said = await parallel(all.map(({ kind, id }) => () =>
   agent(
-    `Run this and do the job it prints, start to finish, recording results with the commands it gives you:\n\nbun '${cli}' work ${id} --repo '${repo}'\n\nEnd with one line saying what you recorded.`,
+    `Run this and do the job it prints, start to finish, recording results with the commands it gives you:\n\nbun ${q(cli)} work ${id} --repo ${q(repo)}\n\nEnd with one line saying what you recorded.`,
     { label: `${kind} ${id}`, phase: title[kind] },
   ).then((text) => ({ id, ok: text !== null }), () => ({ id, ok: false }))))
 
