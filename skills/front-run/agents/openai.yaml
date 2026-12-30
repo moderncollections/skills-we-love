@@ -1,0 +1,4 @@
+interface:
+  display_name: "Front-run"
+  short_description: "Spend expiring usage on a verified clean-up of a repo"
+  default_prompt: "Run $front-run on this repo to spend the usage I would otherwise lose before the reset."

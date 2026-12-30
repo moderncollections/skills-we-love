@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maximize"
+  short_description: "Carry open sessions through to finished work"
+  default_prompt: "Run $maximize to carry my unfinished Codex sessions through to finished work, with subagents managing each one."
