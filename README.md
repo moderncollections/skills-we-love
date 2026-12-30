@@ -4,6 +4,11 @@ Agent skills we use ourselves at [Modern Collections](https://moderncollections.
 anyone can run them. They work in Claude Code and the Claude desktop app; where a skill also runs
 in Codex, its folder says how.
 
+> **Don't run `maximize` or `front-run` yet (30 December 2026).** A review found that `maximize` can
+> tell a session to merge when you didn't say so, and that `front-run` can lose work and go past its
+> own spending limit. We are fixing both, and this note goes when the fixes have been reviewed.
+> `thermo-nuclear-code-quality-review` is not affected.
+
 | Skill | What it does |
 |---|---|
 | [maximize](skills/maximize/SKILL.md) | Goes through all your open agent sessions, compares each with what you asked for, sends it the gaps, checks the replies, and brings back only what you must decide |

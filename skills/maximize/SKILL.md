@@ -5,6 +5,8 @@ description: "Carries every open Claude or Codex session through to finished wor
 
 # maximize: carry every open session's work to done
 
+**Not ready: do not run this skill (30 December 2026).** A review found it can pass on permission to merge, and words, that the owner never gave. If someone asks for it, tell them this and stop.
+
 You coordinate. "The owner" is the person who ran this. A run is over when every open outcome
 is finished and checked, waiting on a named event, or waiting on a question the owner has been
 asked once. One sweep of messages is not a run.

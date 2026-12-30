@@ -5,6 +5,8 @@ description: "Races a usage-limit reset: spends the tokens you would otherwise l
 
 # front-run: spend what's about to expire
 
+**Not ready: do not run this skill (30 December 2026).** A review found it can lose work and go past its own spending limit. If someone asks for it, tell them this and stop.
+
 Usage left at the reset is gone. This turns it into a branch of reviewed fixes and a report of what
 is still true, what wasn't, and what only the owner can decide. Tokens are the thing to spend; the
 owner's attention is not, so nothing reaches them unchecked.
