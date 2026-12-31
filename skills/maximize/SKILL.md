@@ -1,6 +1,6 @@
 ---
 name: maximize
-description: "Carries every open Claude or Codex session through to finished work: tracks outcomes, gives each unfinished one a manager, sends its session the gaps against what its owner asked for, checks the replies, settles sessions that collide, and brings back only what the owner must decide. USE WHEN 'maximize', 'review my sessions', 'push my sessions', 'are my sessions done', 'finish my open sessions', 'maximize preview', or on a loop: /loop 30m /maximize."
+description: "Carries every open Claude or Codex session through to finished work: tracks outcomes, gives each unfinished one a manager, sends its session the gaps against what its owner asked for, checks the replies, settles sessions that collide, archives the ones nobody needs again, and brings back only what the owner must decide. USE WHEN 'maximize', 'review my sessions', 'push my sessions', 'are my sessions done', 'finish my open sessions', 'maximize preview', or on a loop: /loop 30m /maximize."
 ---
 
 # maximize: carry every open session's work to done
@@ -53,8 +53,9 @@ the board shows still goes first.
 Asked of you, not enforced: keep narrower instructions ("only the website") for the whole run. After
 a compaction, run `mx start` again: it resumes and prints the board, the questions still waiting,
 everything the owner has settled and what they have typed here. A team can override the state
-folder, merge rule, stripped tags and "live customer" text in a `local.json` beside the script:
-`{"state": "~/dir", "mergeRule": "…", "stripTags": ["name", "prefix-*"], "live": "…"}`.
+folder, merge rule, stripped tags, "live customer" text and kinds of session never archived in a `local.json` beside the script:
+`{"state": "~/dir", "mergeRule": "…", "stripTags": ["name", "prefix-*"], "live": "…",
+"keepOpen": ["<words in a title, or a sidebar section's name>"]}`.
 
 ## Sessions become outcomes
 
@@ -138,7 +139,29 @@ with `mx ask --kind work`.
   to answer for the owner.
 - Sending, posting, spending, deleting, production deploys and live customer accounts stay with the owner.
   Bring those to the point of one yes: the draft saved, the amount and recipient named.
-- Don't start, archive, rename or move sessions.
+- Don't start, rename or move sessions.
+
+## Archiving
+
+The first time in a run that you have sessions to archive, show the owner their titles and get a
+yes. After that, archive the ones you judge finished with and don't ask about each one. "Don't
+archive", in any words, stops it for the run.
+
+`mx sessions` marks CAN ARCHIVE on a session whose items are all closed. Look at those each time
+you list, and before `mx finish`. The judgment is yours: archive one when you expect no more work
+in that chat. Leave it open when:
+
+- something only it has is still needed: work that exists only in the chat, or files in its own
+  worktree. Archiving can delete a worktree's ignored files for good.
+- its last message tells the owner something you haven't passed on, or offers a next step they may
+  want. Report it first.
+- it is where a reply, a monitor or a schedule will land.
+
+Then `mx archive <session> --why "<why nothing there is needed again>"`, and archive it only if that
+says to. It refuses while an item is open, the session is working or waiting for the owner, a pull
+request is open, the owner typed something unread, or they pinned it or keep that kind open
+(`keepOpen` in `local.json`). Side sessions go with their parent, so they must pass too. If the app
+refuses, leave the session open and say so.
 
 ## Finishing and reporting
 
@@ -148,5 +171,6 @@ owner stops the run or usage runs out, and say which.
 
 Whenever you write to the owner: one line of counts (finished, moving, waiting) and what kind of
 run it is; then what finished since you last wrote, each with a link to the thing itself; then
-what `mx needs` printed. Leave out sessions that need nothing. State is in
+the sessions you archived, by title (they can be reopened from the Archived list); then what
+`mx needs` printed. Leave out sessions that need nothing. State is in
 `~/.maximize/`, private to each person's machine.

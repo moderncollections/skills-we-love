@@ -36,4 +36,5 @@ available, run `mx start --preview` and return proposals.
 - Record the returned turn at once: `mx sent <S> --turn <id>`. The `[maximize …]` mark in the text
   matches a reply when the turn id is hidden. If you can't tell whether it was delivered, don't
   send again; say so to the owner.
+- `mx archive` works on Claude sessions only. Leave finished threads open and list them.
 - `wait_threads` in bounded steps. A timeout or an interim update is not a reply.

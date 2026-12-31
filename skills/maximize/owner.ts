@@ -7,7 +7,7 @@ export const refuse = (why: string): never => { throw new Refusal(why); };
 
 // ---- the team's overrides ------------------------------------------------------------------------
 
-type Local = { state?: string; mergeRule?: string; stripTags?: string[]; live?: string };
+type Local = { state?: string; mergeRule?: string; stripTags?: string[]; live?: string; keepOpen?: string[] };
 let overrides: Local | undefined;
 export function local(): Local {
   if (overrides) return overrides;
@@ -16,8 +16,8 @@ export function local(): Local {
   let v: any;
   try { v = JSON.parse(readFileSync(path, "utf8")); } catch { refuse(`${path} is not JSON`); }
   for (const [k, x] of Object.entries(v ?? {})) {
-    if (!["state", "mergeRule", "stripTags", "live"].includes(k)) refuse(`${path} has an unknown key: ${k}`);
-    if (k === "stripTags" ? !Array.isArray(x) || x.some((t) => typeof t !== "string") : typeof x !== "string") refuse(`${path}: ${k} has the wrong type`);
+    if (!["state", "mergeRule", "stripTags", "live", "keepOpen"].includes(k)) refuse(`${path} has an unknown key: ${k}`);
+    if (["stripTags", "keepOpen"].includes(k) ? !Array.isArray(x) || x.some((t) => typeof t !== "string") : typeof x !== "string") refuse(`${path}: ${k} has the wrong type`);
   }
   return (overrides = v ?? {});
 }

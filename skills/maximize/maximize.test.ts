@@ -1780,6 +1780,95 @@ describe("collisions and order", () => {
   });
 });
 
+describe("archiving", () => {
+  const WHY = "sent, and the partner has it";
+  /** The rows as the app lists them; local_a's one item is closed. */
+  const row = (more: object = {}, n = 0) => ({ ...rows[n]!, group: null, pinned: false, ...more });
+  const closed = (...list: object[]) => {
+    ready();
+    ok("gap", "agr", "--drop", "G1", "--why", "fixed");
+    ok("item", "agr", "--status", "done", "--why", "checked");
+    return listing(list.length ? list : [row(), row({}, 1)]);
+  };
+  test("a session is cleared once every item in it is closed, and not before", () => {
+    ready();
+    expect(listing([row(), row({}, 1)])).not.toContain("CAN ARCHIVE");
+    expect(no("archive", "local_a", "--why", WHY)).toContain("agr is not closed");
+    expect(no("archive", "local_b", "--why", WHY)).toContain("no item covers it");
+    ok("gap", "agr", "--drop", "G1", "--why", "fixed");
+    ok("item", "agr", "--status", "waiting", "--why", "partner's reply");
+    expect(no("archive", "local_a", "--why", WHY)).toContain("agr is not closed");
+    ok("item", "agr", "--status", "done", "--why", "checked");
+    expect(listing([row(), row({}, 1)])).toContain("agr (done), CAN ARCHIVE");
+    expect(no("archive", "local_a")).toContain("--why is required");
+    expect(ok("archive", "local_a", "--why", WHY)).toContain(`archive_session with session_id local_a, reason "${WHY}"`);
+    expect(no("archive", "local_zzz", "--why", WHY)).toContain("list them again");
+  });
+  test("one that is busy, asking, pinned, kept open or on an open PR stays", () => {
+    closed();
+    for (const [more, says] of [
+      [{ state: "working" }, "mid-turn"], [{ state: "needs_input" }, "waiting for the owner"], [{ pinned: true }, "pinned"],
+      [{ prNumber: 52, prState: "OPEN" }, "PR #52 is still open"],
+    ] as const) {
+      expect(listing([row(more)])).not.toContain("CAN ARCHIVE");
+      expect(no("archive", "local_a", "--why", WHY)).toContain(says);
+    }
+    expect(listing([row({ prNumber: 52, prState: "MERGED", state: "unread" })])).toContain("CAN ARCHIVE");
+    const before = local().keepOpen;
+    try {
+      local().keepOpen = ["Partner agreement"];
+      listing([row()]);
+      expect(no("archive", "local_a", "--why", WHY)).toContain('keeps "Partner agreement" sessions open');
+      local().keepOpen = ["Desk"];
+      listing([row({ group: { id: "g", name: "Desk" } })]);
+      expect(no("archive", "local_a", "--why", WHY)).toContain('keeps "Desk" sessions open');
+      listing([row({ group: undefined })]);
+      expect(no("archive", "local_a", "--why", WHY)).toContain("sidebar section");
+    } finally { local().keepOpen = before; }
+  });
+  test("nothing the owner typed is archived unread, there or here", () => {
+    closed();
+    log("a", [ASKED, typed(at("23:30"), "now add the exhibit")]);
+    expect(no("archive", "local_a", "--why", WHY)).toContain("1 message(s) there that you have not read");
+    ok("words", "local_a");
+    me(...ME, later("don't archive anything", "23:40"));
+    expect(no("archive", "local_a", "--why", WHY)).toContain("Run `start`");
+    ok("start");
+    ok("archive", "local_a", "--why", WHY);
+    rmSync(folder("a"), { recursive: true });
+    expect(no("archive", "local_a", "--why", WHY)).toContain("--by-hand");
+    ok("archive", "local_a", "--why", WHY, "--by-hand", "list_events");
+  });
+  test("side sessions go with their parent, so they are judged with it", () => {
+    closed(row(), row({ startedBy: "local_a" }, 1));
+    expect(no("archive", "local_a", "--why", WHY)).toContain("its side session SALES: Homepage words would go with it, and no item covers it");
+    newItem("home", "local_b");
+    ok("words", "local_b");
+    ok("item", "home", "--status", "done", "--why", "live");
+    expect(ok("archive", "local_a", "--why", WHY)).toContain("These go with it: SALES: Homepage words.");
+    ok("archive", "local_b", "--why", WHY);
+  });
+  test("a preview, a Codex run and a list from an older version archive nothing", () => {
+    closed();
+    setState((s) => { delete s.sessions.local_a.under; });
+    expect(no("archive", "local_a", "--why", WHY)).toContain("list them again");
+    listing([row()]);
+    ok("start", "--preview");
+    expect(no("archive", "local_a", "--why", WHY)).toContain("preview");
+    codex("start");
+    expect(run(["archive", "local_a", "--why", WHY], CODEX).err).toContain("Claude app");
+  });
+  test("a session told it may merge hears that was taken back before it goes", () => {
+    ready("--merge-stands", "nothing limits it");
+    ok("item", "agr", "--pr");
+    merges(push());
+    ok("reply", "S1", "--closed", "G1: fixed");
+    ok("item", "agr", "--status", "cancelled", "--why", "dropped");
+    listing([row()]);
+    expect(no("archive", "local_a", "--why", WHY)).toContain("has not heard that was taken back");
+  });
+});
+
 describe("runs", () => {
   test("a run stays open until each item is done, cancelled or waiting on something named", () => {
     ready();

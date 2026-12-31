@@ -37,6 +37,7 @@ const USAGE = `maximize.ts <command>
   idea "<text>" [--item <id>]           something the owner did not ask for: listed, never pushed
   needs                                 new questions and ideas for the owner, each printed once
   brief <item>                          the manager's brief for one item
+  archive <session> --why "<why nothing there is needed again>" [--by-hand "<how>"]   whether it may be archived; refuses while work in it is open
   board                                 every open item, collisions, unanswered questions, next moves
   finish [--cut "<reason>"]             close the run; refuses while work is unresolved`;
 
@@ -61,7 +62,8 @@ type Question = { item: string; text: string; recommend: string; kind: string; a
 // `merge` is the permission itself: a run without it, such as one saved by an older version, may not merge.
 type Run = { id: string; preview: boolean; previewWhy?: string; recheck?: boolean; noMerge: string; merge?: boolean; invocation?: string; seen?: number; session: string; startedAt: string; touchedAt: string };
 // `seen` counts the owner's messages read: a queued one can land in the log later with an earlier time.
-type Known = { title: string; cwd?: string; state?: string; readTo?: string; seen?: number; log?: string; listed?: boolean };
+// `keep` is why the listed row itself rules out archiving it; `under` is the sessions it was started from.
+type Known = { title: string; cwd?: string; state?: string; readTo?: string; seen?: number; log?: string; listed?: boolean; keep?: string; under?: string[] };
 export type State = {
   version: 1; n: Record<string, number>; runs: Record<string, Run>; items: Record<string, Item>; sends: Record<string, Send>;
   decisions: Record<string, Decision>; questions: Record<string, Question>;
@@ -327,7 +329,7 @@ const FLAGS: Record<string, [string, number]> = {
   item: ["goal done owner session touches after rank status why remove pr! by-hand merge-stands keep-draft", 1], gap: ["text ask from decision drop why ok", 1],
   send: ["headline gap tell ok why note by-hand hold!", 1], sent: ["turn failed", 1], reply: ["closed left stale", 1],
   ask: ["text recommend kind replaces why ok different", 1], decide: ["words about from item answers replaces", 0],
-  idea: ["item", 1], needs: ["", 0], brief: ["", 1], board: ["", 0], finish: ["cut", 0],
+  idea: ["item", 1], needs: ["", 0], brief: ["", 1], archive: ["why by-hand", 1], board: ["", 0], finish: ["cut", 0],
 };
 
 type Flags = { _: string[]; [k: string]: string[] };
@@ -388,6 +390,35 @@ const pairs = (f: Flags, k: string) => many(f, k).map((v) => {
   const m = v.match(/^(G\d+):\s*([\s\S]+\S)/) ?? refuse(`--${k} takes "G1: <text>", got "${v}"`);
   return [m[1]!, m[2]!] as const;
 });
+
+/** Why a listed row must stay open whatever its items say. */
+function keepOpen(r: any): string {
+  const names = local().keepOpen ?? [], name = names.find((n) => r.group?.name === n || String(r.title).includes(n));
+  if (name) return `the owner keeps "${name}" sessions open`;
+  if (names.length && r.group === undefined) return "the app did not say which sidebar section it is in; list the sessions again";
+  if (r.pinned) return "the owner pinned it";
+  return r.prState === "OPEN" ? `its PR #${r.prNumber} is still open` : "";
+}
+/** The app archives a session's finished side sessions with it, so they are judged together. */
+function family(s: State, session: string): string[] {
+  const out = [session];
+  for (const x of out) for (const [k, v] of list(s.sessions)) if (v.listed && v.under?.includes(x) && !out.includes(k)) out.push(k);
+  return out;
+}
+/** Why archiving a session would lose or cut off something, or "". */
+function stillNeeded(s: State, session: string): string {
+  for (const x of family(s, session)) {
+    const known = s.sessions[x], mine = list(s.items).filter(([, i]) => i.sessions.includes(x)), open = mine.filter(([, i]) => !CLOSED.has(i.status)).map(([k]) => k);
+    const why = !known?.listed || !known.under ? "it is not in the latest list of sessions; list them again"
+      : known.keep || (known.state === "working" ? "it was mid-turn when last listed" : known.state === "needs_input" ? "it is waiting for the owner to answer something there"
+      : !mine.length ? "no item covers it, so nobody has said its work is finished"
+      : open.length ? `${open.join(", ")} is not closed`
+      : toHold(s).some((h) => h.session === x) ? "it was told it may merge, and has not heard that was taken back"
+      : unread(s, x).length ? `the owner typed ${unread(s, x).length} message(s) there that you have not read. Run \`words ${x}\`` : "");
+    if (why) return x === session ? why : `its side session ${title(s, x)} would go with it, and ${why}`;
+  }
+  return "";
+}
 
 function myRun(s: State): Run {
   const run = s.runs[app()];
@@ -513,13 +544,13 @@ const commands: Record<string, (s: State, f: Flags) => string> = {
     const swept = new Set("keep-all" in f ? [] : [...count].filter(([, n]) => n >= 5).map(([k]) => k).filter((k) => scheduled(open.find((r) => key(r) === k))));
     const live = open.filter((r) => !swept.has(key(r)));
     for (const x of Object.values(s.sessions)) x.listed = false;
-    for (const r of live) s.sessions[r.sessionId] = { ...s.sessions[r.sessionId], listed: true, title: r.title, cwd: r.cwd, state: r.state ?? (r.isRunning ? "working" : "idle") };
+    for (const r of live) s.sessions[r.sessionId] = { ...s.sessions[r.sessionId], listed: true, title: r.title, cwd: r.cwd, state: r.state ?? (r.isRunning ? "working" : "idle"), keep: keepOpen(r), under: [r.nestedUnder, r.startedBy].filter(Boolean) };
     for (const r of live) wordsIn(s, r.sessionId); // ties each session to its log while the titles are fresh
     const seen = new Set(live.map((r) => r.sessionId));
     const lines = live.map((r) => {
       const mine = list(s.items).filter(([, i]) => i.sessions.includes(r.sessionId));
       const fresh = mine.length ? unread(s, r.sessionId).length : 0;
-      const tag = mine.length ? mine.map(([k, i]) => `${k} (${i.status})`).join(", ") + (fresh ? `, ${fresh} NEW FROM THE OWNER` : "") : "NO ITEM";
+      const tag = mine.length ? mine.map(([k, i]) => `${k} (${i.status})`).join(", ") + (fresh ? `, ${fresh} NEW FROM THE OWNER` : "") + (stillNeeded(s, r.sessionId) ? "" : ", CAN ARCHIVE") : "NO ITEM";
       return [r.lastActivityAt?.slice(5, 16), s.sessions[r.sessionId]!.state, r.prNumber ? `#${r.prNumber}` : "-", tag, r.title, r.sessionId].join(" | ");
     });
     const gone = list(s.items).filter(([, i]) => !CLOSED.has(i.status) && appOf(i.owner) === "claude" && !seen.has(i.owner)).map(([k]) => k);
@@ -871,6 +902,19 @@ const commands: Record<string, (s: State, f: Flags) => string> = {
       "Open the deliverable and run the check yourself. A session's own report is not evidence.",
       "Return at most 15 lines: whether it is done; what it changes (repo and page or file, placement, document); where the work sits now (merged, open PR, uncommitted, the session's own folder, chat only); each gap with the owner's exact words it falls short of, what you opened and what you saw; the smallest next step; anything only the owner can decide. A better idea they did not ask for goes on its own line starting IDEA.",
     ].join("\n");
+  },
+
+  archive(s, f) {
+    const run = myRun(s);
+    const x = pos(f, "a session id");
+    if (app() === "codex") refuse("only sessions in the Claude app are archived; list finished Codex threads for the owner");
+    if (run.preview) refuse("this is a preview; nothing is archived");
+    if (unprinted(run)) refuse(`the owner typed ${unprinted(run)} message(s) in this chat that you have not read. Run \`start\`, then decide again.`);
+    const why = need(f, "why"), stop = stillNeeded(s, x);
+    if (stop) refuse(`leave ${title(s, x)} open: ${stop}`);
+    const all = family(s, x);
+    for (const y of all) readAll(s, { sessions: [y] } as Item, f);
+    return `Archive ${title(s, x)} now: archive_session with session_id ${x}, reason "${why}".${all.length > 1 ? ` These go with it: ${all.slice(1).map((y) => title(s, y)).join(", ")}.` : ""}`;
   },
 
   board: (s) => board(s),

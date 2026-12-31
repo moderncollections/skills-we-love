@@ -33,6 +33,14 @@ A model the owner names for the run replaces all of this.
 - A session's last message can be stale. Check a PR with `gh pr view <n> --repo <slug> --json
   state,isDraft,mergeable,statusCheckRollup` before repeating it.
 
+## Archiving
+
+- `mcp__ccd_session_mgmt__archive_session`, one call per session, with the `reason` that
+  `mx archive` printed and the row's `label` as `session`. List again first if the last list is more
+  than a few minutes old: the script judges the list you gave it.
+- Never pass "self", and never call `delete_session`. `unarchive_session` takes a mistake back.
+- Runs of one scheduled task that `mx sessions` skipped have no item, so leave them.
+
 ## Managers and messages
 
 - Start managers together in one message, named `mgr-<item>`. Resume one with `SendMessage` to

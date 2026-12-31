@@ -6,7 +6,7 @@ in Codex, its folder says how.
 
 | Skill | What it does |
 |---|---|
-| [maximize](skills/maximize/SKILL.md) | Goes through all your open agent sessions, compares each with what you asked for, sends it the gaps, checks the replies, and brings back only what you must decide |
+| [maximize](skills/maximize/SKILL.md) | Goes through all your open agent sessions, compares each with what you asked for, sends it the gaps, checks the replies, archives the finished ones, and brings back only what you must decide |
 | [front-run](skills/front-run/SKILL.md) | Your usage limit is about to reset and there are tokens left. Spends them on swarms of agents that re-check old claims, settle contradictions, work through forgotten ideas and clean up the repo, on a branch you review |
 | [thermo-nuclear-code-quality-review](skills/thermo-nuclear-code-quality-review/SKILL.md) | A very strict review of a change's structure: giant files, tangled conditions, needless layers. Written by [Cursor](https://github.com/cursor/plugins), copied unchanged |
 
@@ -45,6 +45,10 @@ work is pushed.
   to see them first. Sessions stop at a draft pull request. Only `/maximize merge`, typed by you, lets
   them merge their own finished ones, and telling it, or a session, to hold off takes that back. It
   recognises a long list of ways to say so in English, not every one.
+- `maximize` archives Claude sessions whose work is finished. It shows you the first ones and asks,
+  then carries on for that run; say "don't archive" to stop it. You can reopen an archived session, but
+  files Git ignores in its worktree can be gone for good. Sessions that are pinned, busy, waiting for
+  you or on an open pull request stay.
 - `maximize` can use OpenAI's Codex for its checks when your Claude usage is nearly gone. That sends
   session transcripts to OpenAI, so it asks you first.
 - Both keep their records on your machine: `~/.maximize/` and `.git/front-run/`.
